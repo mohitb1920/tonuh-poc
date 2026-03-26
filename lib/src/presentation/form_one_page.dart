@@ -29,6 +29,7 @@ class _FormOnePageState extends State<FormOnePage> {
   static const _arecaKey = 'arecaNut';
   static const _alcoholKey = 'alcohol';
   static const _alcoholFrequencyKey = 'alcoholFrequency';
+  static const _minAgeValidationKey = 'minAge';
 
   static const Map<String, List<String>> _stateDistrictMap = {
     'Karnataka': ['Bengaluru Urban', 'Mysuru', 'Belagavi', 'Dharwad'],
@@ -40,12 +41,29 @@ class _FormOnePageState extends State<FormOnePage> {
 
   final List<String> _imagePaths = [];
 
+  static Map<String, dynamic>? _minAgeValidator(
+      AbstractControl<dynamic> control) {
+    final raw = control.value;
+    final value = raw == null ? null : int.tryParse('$raw');
+    if (value == null) {
+      return null;
+    }
+    if (value < 1) {
+      return <String, dynamic>{_minAgeValidationKey: true};
+    }
+    return null;
+  }
+
   FormGroup _buildForm() {
     final defaultState = _stateDistrictMap.keys.first;
     return fb.group(<String, Object>{
       _nameKey: FormControl<String>(validators: [Validators.required]),
       _ageKey: FormControl<String>(
-        validators: [Validators.required, Validators.number()],
+        validators: [
+          Validators.required,
+          Validators.number(),
+          Validators.delegate(_minAgeValidator),
+        ],
       ),
       _genderKey: FormControl<Gender>(value: Gender.other),
       _stateKey: FormControl<String>(value: defaultState),
@@ -203,7 +221,7 @@ class _FormOnePageState extends State<FormOnePage> {
   @override
   Widget build(BuildContext context) {
     return DigitPageScaffold(
-      title: 'Form-1',
+      title: 'Health Form-1',
       body: ReactiveFormBuilder(
         form: _buildForm,
         builder: (context, formGroup, _) {
@@ -228,11 +246,13 @@ class _FormOnePageState extends State<FormOnePage> {
                   validationMessages: {
                     ValidationMessage.required: (_) => 'Enter age',
                     ValidationMessage.number: (_) => 'Enter valid age',
+                    _minAgeValidationKey: (_) => 'Age must be at least 1',
                   },
                 ),
                 const SizedBox(height: 12),
                 DigitReactiveDropdownField<Gender>(
                   formControlName: _genderKey,
+                  labelText: 'Gender',
                   items: Gender.values,
                   itemToCode: (v) => v.name,
                   itemToName: (v) => v.name,
@@ -240,6 +260,7 @@ class _FormOnePageState extends State<FormOnePage> {
                 const SizedBox(height: 12),
                 DigitReactiveDropdownField<String>(
                   formControlName: _stateKey,
+                  labelText: 'State',
                   items: _stateDistrictMap.keys.toList(),
                   itemToCode: (v) => v,
                   itemToName: (v) => v,
@@ -255,6 +276,7 @@ class _FormOnePageState extends State<FormOnePage> {
                 const SizedBox(height: 12),
                 DigitReactiveDropdownField<String>(
                   formControlName: _districtKey,
+                  labelText: 'District',
                   items: (_stateDistrictMap[
                               formGroup.control(_stateKey).value as String?] ??
                           const <String>[])

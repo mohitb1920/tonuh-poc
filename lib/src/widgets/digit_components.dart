@@ -135,9 +135,12 @@ class DigitTextFormInput extends StatelessWidget {
     // DIGIT input does its own validation internally; this wrapper keeps the
     // API compatibility but does not currently map `validator` -> DIGIT
     // validators.
-    return digit.DigitTextFormInput(
+    final label = labelText;
+
+    Widget field = digit.DigitTextFormInput(
       controller: controller,
-      innerLabel: labelText,
+      // We render the label above the input (not as innerLabel/hint).
+      innerLabel: null,
       keyboardType: keyboardType,
       maxLength: maxLength,
       readOnly: readOnly,
@@ -145,6 +148,22 @@ class DigitTextFormInput extends StatelessWidget {
       // ignore: invalid_use_of_protected_member
       // (validator is not used with DIGIT validations)
       errorMessage: null,
+    );
+
+    if (label == null || label.trim().isEmpty) {
+      return field;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DigitText(
+          label,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 8),
+        field,
+      ],
     );
   }
 }
@@ -209,9 +228,10 @@ class _DigitReactiveTextFieldState extends State<DigitReactiveTextField> {
           );
         }
 
-        return digit.DigitTextFormInput(
+        final input = digit.DigitTextFormInput(
           controller: _controller,
-          innerLabel: widget.labelText,
+          // We render the label above the input (not as innerLabel/hint).
+          innerLabel: null,
           keyboardType: widget.keyboardType,
           maxLength: widget.maxLength,
           readOnly: widget.readOnly,
@@ -219,6 +239,18 @@ class _DigitReactiveTextFieldState extends State<DigitReactiveTextField> {
           onChange: (newValue) {
             field.didChange(newValue);
           },
+        );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DigitText(
+              widget.labelText,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            input,
+          ],
         );
       },
     );
@@ -230,6 +262,7 @@ class DigitReactiveDropdownField<T> extends StatelessWidget {
   const DigitReactiveDropdownField({
     super.key,
     required this.formControlName,
+    this.labelText,
     required this.items,
     required this.itemToCode,
     required this.itemToName,
@@ -240,6 +273,7 @@ class DigitReactiveDropdownField<T> extends StatelessWidget {
   });
 
   final String formControlName;
+  final String? labelText;
   final List<T> items;
 
   // Map reactive-form value -> digit dropdown item
@@ -274,7 +308,7 @@ class DigitReactiveDropdownField<T> extends StatelessWidget {
         final selectedOption =
             currentCode == null ? null : codeToItem[currentCode];
 
-        return digit.DigitDropdown<T>(
+        final dropdown = digit.DigitDropdown<T>(
           items: codeToItem.values.toList(),
           selectedOption: selectedOption,
           isSearchable: isSearchable,
@@ -285,6 +319,23 @@ class DigitReactiveDropdownField<T> extends StatelessWidget {
             field.didChange(nextValue);
             onChanged?.call(nextValue);
           },
+        );
+
+        final label = labelText;
+        if (label == null || label.trim().isEmpty) {
+          return dropdown;
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DigitText(
+              label,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            dropdown,
+          ],
         );
       },
     );

@@ -87,7 +87,7 @@ class _FormThreePageState extends State<FormThreePage> {
   @override
   Widget build(BuildContext context) {
     return DigitPageScaffold(
-      title: 'Form-3 (PHQ-9)',
+      title: 'Health Form-3 (PHQ-9)',
       body: ReactiveFormBuilder(
         form: _buildForm,
         builder: (context, formGroup, _) {
@@ -142,13 +142,16 @@ class _PhqQuestionTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DigitText('$index. $question'),
-          const SizedBox(height: 8),
           DigitText(
-            'Select response (0-3)',
+            '$index. $question',
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
+          // DigitText(
+          //   'Select response (0-3)',
+          //   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          // ),
+          // const SizedBox(height: 8),
           DigitReactiveDropdownField<int>(
             formControlName: controlName,
             items: const [0, 1, 2, 3],
@@ -156,13 +159,13 @@ class _PhqQuestionTile extends StatelessWidget {
             itemToName: (v) {
               switch (v) {
                 case 0:
-                  return '0 - Not at all';
+                  return 'Not at all - 0';
                 case 1:
-                  return '1 - Several days';
+                  return 'Several days - 1';
                 case 2:
-                  return '2 - More than half the days';
+                  return 'More than half the days - 2';
                 case 3:
-                  return '3 - Nearly every day';
+                  return 'Nearly every day - 3';
                 default:
                   return v.toString();
               }

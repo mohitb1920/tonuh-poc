@@ -23,6 +23,9 @@ class _FormTwoPageState extends State<FormTwoPage> {
   static const _breastfeedingHistoryKey = 'breastfeedingHistory';
   static const _familyHistoryKey = 'familyHistory';
   static const _ethnicityKey = 'ethnicity';
+  static const _minAgeValidationKey = 'minAge';
+  static String _boolToCode(bool v) => v ? 'yes' : 'no';
+  static String _boolToYesNo(bool v) => v ? 'Yes' : 'No';
 
   static const _ethnicityOptions = [
     'General',
@@ -32,15 +35,35 @@ class _FormTwoPageState extends State<FormTwoPage> {
     'Other',
   ];
 
+  static Map<String, dynamic>? _minAgeValidator(
+      AbstractControl<dynamic> control) {
+    final raw = control.value;
+    final value = raw == null ? null : int.tryParse('$raw');
+    if (value == null) {
+      return null;
+    }
+    if (value < 1) {
+      return <String, dynamic>{_minAgeValidationKey: true};
+    }
+    return null;
+  }
+
   FormGroup _buildForm() {
     return fb.group(<String, Object>{
-      _ageKey: FormControl<String>(validators: [Validators.required, Validators.number()]),
+      _ageKey: FormControl<String>(
+        validators: [
+          Validators.required,
+          Validators.number(),
+          Validators.delegate(_minAgeValidator),
+        ],
+      ),
       _ageAtFirstPeriodKey: FormControl<String>(
         validators: [Validators.required, Validators.number()],
       ),
       _irregularPeriodsKey: FormControl<bool>(value: false),
       _ageAtFirstChildbirthKey: FormControl<String>(),
-      _breastfeedingHistoryKey: FormControl<String>(value: 'Less than 24 months'),
+      _breastfeedingHistoryKey:
+          FormControl<String>(value: 'Less than 24 months'),
       _familyHistoryKey: FormControl<bool>(value: false),
       _ethnicityKey: FormControl<String>(
         value: _ethnicityOptions.first,
@@ -51,12 +74,16 @@ class _FormTwoPageState extends State<FormTwoPage> {
 
   int _calculateRiskScore(FormGroup formGroup) {
     final age = int.tryParse('${formGroup.control(_ageKey).value ?? ''}') ?? 0;
-    final ageAtFirstPeriod =
-        int.tryParse('${formGroup.control(_ageAtFirstPeriodKey).value ?? ''}') ?? 0;
-    final irregularPeriods = formGroup.control(_irregularPeriodsKey).value as bool? ?? false;
-    final familyHistory = formGroup.control(_familyHistoryKey).value as bool? ?? false;
+    final ageAtFirstPeriod = int.tryParse(
+            '${formGroup.control(_ageAtFirstPeriodKey).value ?? ''}') ??
+        0;
+    final irregularPeriods =
+        formGroup.control(_irregularPeriodsKey).value as bool? ?? false;
+    final familyHistory =
+        formGroup.control(_familyHistoryKey).value as bool? ?? false;
     final breastfeeding =
-        formGroup.control(_breastfeedingHistoryKey).value as String? ?? 'Less than 24 months';
+        formGroup.control(_breastfeedingHistoryKey).value as String? ??
+            'Less than 24 months';
 
     var score = 20 + Random().nextInt(35);
     if (age > 40) score += 10;
@@ -86,9 +113,10 @@ class _FormTwoPageState extends State<FormTwoPage> {
     if (!formGroup.valid) return;
 
     final age = int.tryParse('${formGroup.control(_ageKey).value ?? ''}');
-    final ageAtFirstPeriod = int.tryParse('${formGroup.control(_ageAtFirstPeriodKey).value ?? ''}');
-    final ageAtFirstChildbirth =
-        int.tryParse('${formGroup.control(_ageAtFirstChildbirthKey).value ?? ''}');
+    final ageAtFirstPeriod =
+        int.tryParse('${formGroup.control(_ageAtFirstPeriodKey).value ?? ''}');
+    final ageAtFirstChildbirth = int.tryParse(
+        '${formGroup.control(_ageAtFirstChildbirthKey).value ?? ''}');
 
     if (age == null || ageAtFirstPeriod == null) return;
 
@@ -107,12 +135,16 @@ class _FormTwoPageState extends State<FormTwoPage> {
       AddFormTwoEntryRequested(
         age: age,
         ageAtFirstPeriod: ageAtFirstPeriod,
-        irregularPeriods: formGroup.control(_irregularPeriodsKey).value as bool? ?? false,
+        irregularPeriods:
+            formGroup.control(_irregularPeriodsKey).value as bool? ?? false,
         ageAtFirstChildbirth: ageAtFirstChildbirth,
         breastfeedingHistory:
-            formGroup.control(_breastfeedingHistoryKey).value as String? ?? 'Less than 24 months',
-        familyHistory: formGroup.control(_familyHistoryKey).value as bool? ?? false,
-        ethnicity: formGroup.control(_ethnicityKey).value as String? ?? _ethnicityOptions.first,
+            formGroup.control(_breastfeedingHistoryKey).value as String? ??
+                'Less than 24 months',
+        familyHistory:
+            formGroup.control(_familyHistoryKey).value as bool? ?? false,
+        ethnicity: formGroup.control(_ethnicityKey).value as String? ??
+            _ethnicityOptions.first,
         riskScore: riskScore,
         riskLevel: riskLevel,
       ),
@@ -126,7 +158,7 @@ class _FormTwoPageState extends State<FormTwoPage> {
   @override
   Widget build(BuildContext context) {
     return DigitPageScaffold(
-      title: 'Form-2',
+      title: 'Health Form-2',
       body: ReactiveFormBuilder(
         form: _buildForm,
         builder: (context, formGroup, _) {
@@ -142,6 +174,7 @@ class _FormTwoPageState extends State<FormTwoPage> {
                   validationMessages: {
                     ValidationMessage.required: (_) => 'Enter age',
                     ValidationMessage.number: (_) => 'Enter valid age',
+                    _minAgeValidationKey: (_) => 'Age must be at least 1',
                   },
                 ),
                 const SizedBox(height: 12),
@@ -150,17 +183,21 @@ class _FormTwoPageState extends State<FormTwoPage> {
                   labelText: 'Age at First Period',
                   keyboardType: TextInputType.number,
                   validationMessages: {
-                    ValidationMessage.required: (_) => 'Enter age at first period',
+                    ValidationMessage.required: (_) =>
+                        'Enter age at first period',
                     ValidationMessage.number: (_) => 'Enter valid number',
                   },
                 ),
                 const SizedBox(height: 12),
-                const DigitReactiveCheckboxField(
+                const DigitReactiveDropdownField<bool>(
                   formControlName: _irregularPeriodsKey,
-                  label: 'Irregular Periods',
+                  labelText: 'Irregular Periods',
+                  items: [true, false],
+                  itemToCode: _boolToCode,
+                  itemToName: _boolToYesNo,
                 ),
                 const SizedBox(height: 12),
-                DigitReactiveTextField(
+                const DigitReactiveTextField(
                   formControlName: _ageAtFirstChildbirthKey,
                   keyboardType: TextInputType.number,
                   labelText: 'Age at First Childbirth (if applicable)',
@@ -168,6 +205,7 @@ class _FormTwoPageState extends State<FormTwoPage> {
                 const SizedBox(height: 12),
                 DigitReactiveDropdownField<String>(
                   formControlName: _breastfeedingHistoryKey,
+                  labelText: 'Breastfeeding History',
                   items: const [
                     'Less than 24 months',
                     'Greater than 24 months',
@@ -176,13 +214,17 @@ class _FormTwoPageState extends State<FormTwoPage> {
                   itemToName: (v) => v,
                 ),
                 const SizedBox(height: 12),
-                const DigitReactiveCheckboxField(
+                const DigitReactiveDropdownField<bool>(
                   formControlName: _familyHistoryKey,
-                  label: 'Family History of Breast Cancer',
+                  labelText: 'Family History of Breast Cancer',
+                  items: [true, false],
+                  itemToCode: _boolToCode,
+                  itemToName: _boolToYesNo,
                 ),
                 const SizedBox(height: 12),
                 DigitReactiveDropdownField<String>(
                   formControlName: _ethnicityKey,
+                  labelText: 'Ethnicity',
                   items: _ethnicityOptions,
                   itemToCode: (v) => v,
                   itemToName: (v) => v,
