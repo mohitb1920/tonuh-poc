@@ -29,7 +29,8 @@ class _FormThreePageState extends State<FormThreePage> {
   FormGroup _buildForm() {
     final controls = <String, Object>{};
     for (var i = 0; i < _questions.length; i++) {
-      controls['q$i'] = FormControl<int>(value: 0);
+      // Dropdown: keep initial value null so the field is empty until user selects.
+      controls['q$i'] = FormControl<int>(validators: [Validators.required]);
     }
     return fb.group(controls);
   }
@@ -56,6 +57,9 @@ class _FormThreePageState extends State<FormThreePage> {
         message: 'You are offline. Form-3 will be saved locally.',
       );
     }
+
+    formGroup.markAllAsTouched();
+    if (!formGroup.valid) return;
 
     final answers = List<int>.generate(
       _questions.length,
@@ -169,6 +173,9 @@ class _PhqQuestionTile extends StatelessWidget {
                 default:
                   return v.toString();
               }
+            },
+            validationMessages: {
+              ValidationMessage.required: (_) => 'Select an option',
             },
           ),
         ],

@@ -55,7 +55,6 @@ class _FormOnePageState extends State<FormOnePage> {
   }
 
   FormGroup _buildForm() {
-    final defaultState = _stateDistrictMap.keys.first;
     return fb.group(<String, Object>{
       _nameKey: FormControl<String>(validators: [Validators.required]),
       _ageKey: FormControl<String>(
@@ -65,14 +64,14 @@ class _FormOnePageState extends State<FormOnePage> {
           Validators.delegate(_minAgeValidator),
         ],
       ),
-      _genderKey: FormControl<Gender>(value: Gender.other),
-      _stateKey: FormControl<String>(value: defaultState),
-      _districtKey:
-          FormControl<String>(value: _stateDistrictMap[defaultState]!.first),
-      _cigaretteKey: FormControl<HabitStatus>(value: HabitStatus.never),
-      _smokelessKey: FormControl<HabitStatus>(value: HabitStatus.never),
-      _arecaKey: FormControl<HabitStatus>(value: HabitStatus.never),
-      _alcoholKey: FormControl<HabitStatus>(value: HabitStatus.never),
+      // Dropdowns: keep initial value null so the field is empty until user selects.
+      _genderKey: FormControl<Gender>(validators: [Validators.required]),
+      _stateKey: FormControl<String>(validators: [Validators.required]),
+      _districtKey: FormControl<String>(validators: [Validators.required]),
+      _cigaretteKey: FormControl<HabitStatus>(validators: [Validators.required]),
+      _smokelessKey: FormControl<HabitStatus>(validators: [Validators.required]),
+      _arecaKey: FormControl<HabitStatus>(validators: [Validators.required]),
+      _alcoholKey: FormControl<HabitStatus>(validators: [Validators.required]),
       _alcoholFrequencyKey: FormControl<String>(),
     });
   }
@@ -256,6 +255,9 @@ class _FormOnePageState extends State<FormOnePage> {
                   items: Gender.values,
                   itemToCode: (v) => v.name,
                   itemToName: (v) => v.name,
+                  validationMessages: {
+                    ValidationMessage.required: (_) => 'Select gender',
+                  },
                 ),
                 const SizedBox(height: 12),
                 DigitReactiveDropdownField<String>(
@@ -266,11 +268,11 @@ class _FormOnePageState extends State<FormOnePage> {
                   itemToName: (v) => v,
                   onChanged: (control) {
                     final selectedState = control;
-                    if (selectedState == null) {
-                      return;
-                    }
                     final districts = _stateDistrictMap[selectedState]!;
                     formGroup.control(_districtKey).value = districts.first;
+                  },
+                  validationMessages: {
+                    ValidationMessage.required: (_) => 'Select state',
                   },
                 ),
                 const SizedBox(height: 12),
@@ -284,6 +286,9 @@ class _FormOnePageState extends State<FormOnePage> {
                       .toList(),
                   itemToCode: (v) => v,
                   itemToName: (v) => v,
+                  validationMessages: {
+                    ValidationMessage.required: (_) => 'Select district',
+                  },
                 ),
                 const SizedBox(height: 20),
                 const DigitText(

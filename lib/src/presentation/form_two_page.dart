@@ -60,13 +60,13 @@ class _FormTwoPageState extends State<FormTwoPage> {
       _ageAtFirstPeriodKey: FormControl<String>(
         validators: [Validators.required, Validators.number()],
       ),
-      _irregularPeriodsKey: FormControl<bool>(value: false),
+      // Dropdowns: keep initial value null so the field is empty until user selects.
+      _irregularPeriodsKey: FormControl<bool>(validators: [Validators.required]),
       _ageAtFirstChildbirthKey: FormControl<String>(),
       _breastfeedingHistoryKey:
-          FormControl<String>(value: 'Less than 24 months'),
-      _familyHistoryKey: FormControl<bool>(value: false),
+          FormControl<String>(validators: [Validators.required]),
+      _familyHistoryKey: FormControl<bool>(validators: [Validators.required]),
       _ethnicityKey: FormControl<String>(
-        value: _ethnicityOptions.first,
         validators: [Validators.required],
       ),
     });
@@ -189,12 +189,15 @@ class _FormTwoPageState extends State<FormTwoPage> {
                   },
                 ),
                 const SizedBox(height: 12),
-                const DigitReactiveDropdownField<bool>(
+                DigitReactiveDropdownField<bool>(
                   formControlName: _irregularPeriodsKey,
                   labelText: 'Irregular Periods',
                   items: [true, false],
                   itemToCode: _boolToCode,
                   itemToName: _boolToYesNo,
+                  validationMessages: {
+                    ValidationMessage.required: (_) => 'Select an option',
+                  },
                 ),
                 const SizedBox(height: 12),
                 const DigitReactiveTextField(
@@ -212,14 +215,20 @@ class _FormTwoPageState extends State<FormTwoPage> {
                   ],
                   itemToCode: (v) => v,
                   itemToName: (v) => v,
+                  validationMessages: {
+                    ValidationMessage.required: (_) => 'Select breastfeeding history',
+                  },
                 ),
                 const SizedBox(height: 12),
-                const DigitReactiveDropdownField<bool>(
+                DigitReactiveDropdownField<bool>(
                   formControlName: _familyHistoryKey,
                   labelText: 'Family History of Breast Cancer',
                   items: [true, false],
                   itemToCode: _boolToCode,
                   itemToName: _boolToYesNo,
+                  validationMessages: {
+                    ValidationMessage.required: (_) => 'Select an option',
+                  },
                 ),
                 const SizedBox(height: 12),
                 DigitReactiveDropdownField<String>(
@@ -228,6 +237,9 @@ class _FormTwoPageState extends State<FormTwoPage> {
                   items: _ethnicityOptions,
                   itemToCode: (v) => v,
                   itemToName: (v) => v,
+                  validationMessages: {
+                    ValidationMessage.required: (_) => 'Select ethnicity',
+                  },
                 ),
                 const SizedBox(height: 24),
                 DigitElevatedButton(
