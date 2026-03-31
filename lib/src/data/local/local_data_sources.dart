@@ -27,7 +27,8 @@ class IsarLocalDataSource {
   }
 
   Future<List<FormEntry>> readAllEntries() async {
-    final list = await _isar.formEntryIsars.where().sortByCreatedAtDesc().findAll();
+    final list =
+        await _isar.formEntryIsars.where().sortByCreatedAtDesc().findAll();
     return list.map(FormEntry.fromIsar).toList();
   }
 
@@ -88,7 +89,8 @@ class SqliteLocalDataSource {
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
-          await db.execute('ALTER TABLE form_entries ADD COLUMN state TEXT DEFAULT "Karnataka"');
+          await db.execute(
+              'ALTER TABLE form_entries ADD COLUMN state TEXT DEFAULT "Karnataka"');
           await db.execute(
             'ALTER TABLE form_entries ADD COLUMN district TEXT DEFAULT "Bengaluru Urban"',
           );
@@ -101,25 +103,40 @@ class SqliteLocalDataSource {
           await db.execute(
             'ALTER TABLE form_entries ADD COLUMN areca_nut TEXT DEFAULT "never"',
           );
-          await db.execute('ALTER TABLE form_entries ADD COLUMN alcohol TEXT DEFAULT "never"');
-          await db.execute('ALTER TABLE form_entries ADD COLUMN alcohol_frequency INTEGER');
-          await db.execute('ALTER TABLE form_entries ADD COLUMN image_paths TEXT DEFAULT ""');
-          await db.execute('ALTER TABLE form_entries ADD COLUMN risk_score INTEGER');
-          await db.execute('ALTER TABLE form_entries ADD COLUMN risk_level TEXT');
+          await db.execute(
+              'ALTER TABLE form_entries ADD COLUMN alcohol TEXT DEFAULT "never"');
+          await db.execute(
+              'ALTER TABLE form_entries ADD COLUMN alcohol_frequency INTEGER');
+          await db.execute(
+              'ALTER TABLE form_entries ADD COLUMN image_paths TEXT DEFAULT ""');
+          await db.execute(
+              'ALTER TABLE form_entries ADD COLUMN risk_score INTEGER');
+          await db
+              .execute('ALTER TABLE form_entries ADD COLUMN risk_level TEXT');
         }
         if (oldVersion < 3) {
-          await db.execute('ALTER TABLE form_entries ADD COLUMN form_type TEXT DEFAULT "form1"');
-          await db.execute('ALTER TABLE form_entries ADD COLUMN age_at_first_period INTEGER');
-          await db.execute('ALTER TABLE form_entries ADD COLUMN irregular_periods INTEGER');
-          await db.execute('ALTER TABLE form_entries ADD COLUMN age_at_first_childbirth INTEGER');
-          await db.execute('ALTER TABLE form_entries ADD COLUMN breastfeeding_history TEXT');
-          await db.execute('ALTER TABLE form_entries ADD COLUMN family_history INTEGER');
-          await db.execute('ALTER TABLE form_entries ADD COLUMN ethnicity TEXT');
+          await db.execute(
+              'ALTER TABLE form_entries ADD COLUMN form_type TEXT DEFAULT "form1"');
+          await db.execute(
+              'ALTER TABLE form_entries ADD COLUMN age_at_first_period INTEGER');
+          await db.execute(
+              'ALTER TABLE form_entries ADD COLUMN irregular_periods INTEGER');
+          await db.execute(
+              'ALTER TABLE form_entries ADD COLUMN age_at_first_childbirth INTEGER');
+          await db.execute(
+              'ALTER TABLE form_entries ADD COLUMN breastfeeding_history TEXT');
+          await db.execute(
+              'ALTER TABLE form_entries ADD COLUMN family_history INTEGER');
+          await db
+              .execute('ALTER TABLE form_entries ADD COLUMN ethnicity TEXT');
         }
         if (oldVersion < 4) {
-          await db.execute('ALTER TABLE form_entries ADD COLUMN phq9_answers TEXT');
-          await db.execute('ALTER TABLE form_entries ADD COLUMN phq9_total_score INTEGER');
-          await db.execute('ALTER TABLE form_entries ADD COLUMN phq9_severity TEXT');
+          await db
+              .execute('ALTER TABLE form_entries ADD COLUMN phq9_answers TEXT');
+          await db.execute(
+              'ALTER TABLE form_entries ADD COLUMN phq9_total_score INTEGER');
+          await db.execute(
+              'ALTER TABLE form_entries ADD COLUMN phq9_severity TEXT');
         }
       },
     );
@@ -148,7 +165,8 @@ class SqliteLocalDataSource {
           : (entry.irregularPeriods! ? 1 : 0),
       'age_at_first_childbirth': entry.ageAtFirstChildbirth,
       'breastfeeding_history': entry.breastfeedingHistory,
-      'family_history': entry.familyHistory == null ? null : (entry.familyHistory! ? 1 : 0),
+      'family_history':
+          entry.familyHistory == null ? null : (entry.familyHistory! ? 1 : 0),
       'ethnicity': entry.ethnicity,
       'phq9_answers': entry.phq9Answers.join(','),
       'phq9_total_score': entry.phq9TotalScore,
@@ -205,8 +223,9 @@ class SqliteLocalDataSource {
                 : (row['irregular_periods'] as int) == 1,
             ageAtFirstChildbirth: row['age_at_first_childbirth'] as int?,
             breastfeedingHistory: row['breastfeeding_history'] as String?,
-            familyHistory:
-                (row['family_history'] as int?) == null ? null : (row['family_history'] as int) == 1,
+            familyHistory: (row['family_history'] as int?) == null
+                ? null
+                : (row['family_history'] as int) == 1,
             ethnicity: row['ethnicity'] as String?,
             phq9Answers: ((row['phq9_answers'] as String?) ?? '')
                 .split(',')
@@ -224,5 +243,18 @@ class SqliteLocalDataSource {
 
   Future<void> markAllSynced() async {
     await _database.update('form_entries', {'synced': 1});
+  }
+
+  Future<void> markSyncedByIds(Iterable<int> ids) async {
+    if (ids.isEmpty) {
+      return;
+    }
+    final whereClause = ids.map((_) => '?').join(',');
+    await _database.update(
+      'form_entries',
+      {'synced': 1},
+      where: 'id IN ($whereClause)',
+      whereArgs: ids.toList(),
+    );
   }
 }

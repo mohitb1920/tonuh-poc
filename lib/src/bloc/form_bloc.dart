@@ -46,9 +46,16 @@ class FormBloc extends Bloc<FormEvent, FormState> {
       createdAt: DateTime.now(),
       synced: false,
     );
-    await _repository.saveFormEntry(entry);
+    final savedEntry = await _repository.saveFormEntry(entry);
     final entries = await _repository.fetchEntries();
-    emit(state.copyWith(entries: entries, message: 'Form saved locally.'));
+    emit(
+      state.copyWith(
+        entries: entries,
+        message: savedEntry.synced
+            ? 'Form saved to backend.'
+            : 'Form saved locally.',
+      ),
+    );
   }
 
   Future<void> _onAddFormTwoEntry(
@@ -78,9 +85,16 @@ class FormBloc extends Bloc<FormEvent, FormState> {
       createdAt: DateTime.now(),
       synced: false,
     );
-    await _repository.saveFormEntry(entry);
+    final savedEntry = await _repository.saveFormEntry(entry);
     final entries = await _repository.fetchEntries();
-    emit(state.copyWith(entries: entries, message: 'Form-2 saved locally.'));
+    emit(
+      state.copyWith(
+        entries: entries,
+        message: savedEntry.synced
+            ? 'Form-2 saved to backend.'
+            : 'Form-2 saved locally.',
+      ),
+    );
   }
 
   Future<void> _onSyncEntries(
@@ -125,8 +139,15 @@ class FormBloc extends Bloc<FormEvent, FormState> {
       createdAt: DateTime.now(),
       synced: false,
     );
-    await _repository.saveFormEntry(entry);
+    final savedEntry = await _repository.saveFormEntry(entry);
     final entries = await _repository.fetchEntries();
-    emit(state.copyWith(entries: entries, message: 'Form-3 saved locally.'));
+    emit(
+      state.copyWith(
+        entries: entries,
+        message: savedEntry.synced
+            ? 'Form-3 saved to backend.'
+            : 'Form-3 saved locally.',
+      ),
+    );
   }
 }
