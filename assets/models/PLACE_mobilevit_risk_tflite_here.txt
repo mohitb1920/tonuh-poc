@@ -1,0 +1,11 @@
+Bundled model: mobilevit_risk.tflite
+------------------------------------
+The repo includes a working TensorFlow Lite file (MobileNet V2 1.0 224 quantized, from
+Google Coral test_data — Apache-2.0) so the app runs real on-device inference without extra setup.
+
+To use your own MobileViTV2 export instead:
+  1. Run scripts/export_mobilevit_risk_tflite.py (see script docstring).
+  2. Replace assets/models/mobilevit_risk.tflite with your exported file.
+  3. flutter pub get && rebuild.
+
+Flutter expects the asset under assets/models/ (folder is listed in pubspec.yaml).

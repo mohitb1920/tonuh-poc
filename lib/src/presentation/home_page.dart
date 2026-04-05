@@ -18,8 +18,13 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocListener<FormBloc, form.FormState>(
-      listenWhen: (previous, current) => current.message != null,
+      listenWhen: (previous, current) =>
+          current.message != null && current.message!.isNotEmpty,
       listener: (context, state) {
+        final route = ModalRoute.of(context);
+        if (route != null && !route.isCurrent) {
+          return;
+        }
         final message = state.message;
         if (message != null && message.isNotEmpty) {
           DigitFeedback.showSnack(context, message);

@@ -35,12 +35,16 @@ dependencies:
   path_provider: ^2.1.4
   intl: 0.20.2
   image_picker: ^1.1.2
+  file_picker: ^8.1.4
   digit_ui_components: ^0.3.0+3
   flutter_styled_toast: ^2.2.1
   connectivity_plus: ^6.1.1
   reactive_forms: ^17.0.0
   collection: ^1.18.0
   camera: ^0.11.0+1
+  tflite_flutter: ^0.12.1
+  # image 4.8+ requires archive ^4; digit_ui_components -> lottie -> archive ^3 (Flutter 3.22).
+  image: ">=4.3.0 <4.8.0"
 
 dependency_overrides:
   # digit_ui_components declares intl ^0.19; Flutter SDK pins intl 0.20.2 via flutter_localizations.
@@ -71,5 +75,8 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/models/
 
   # To add assets to your application, add

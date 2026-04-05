@@ -1,0 +1,14 @@
+# Python venv for scripts/export_mobilevit_risk_tflite.py
+# python3 -m venv .venv-export && source .venv-export/bin/activate
+# pip install -r scripts/requirements-export.txt
+
+torch>=2.1.0
+transformers>=4.36.0
+accelerate>=0.25.0
+pillow>=10.0.0
+httpx>=0.26.0
+numpy>=1.24.0
+onnx>=1.15.0
+onnxsim>=0.4.36
+onnx2tf>=1.18.0
+tensorflow>=2.15.0,<2.18.0

@@ -1,11 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:tanuh_poc/src/config/app_config.dart';
 import 'package:tanuh_poc/src/data/models/form_entry.dart';
 
 class FormRemoteDataSource {
   FormRemoteDataSource({
-    this.baseUrl = 'http://localhost:8080',
+    this.baseUrl = AppConfig.apiBaseUrl,
     HttpClient? httpClient,
   }) : _httpClient = httpClient ?? HttpClient();
 
@@ -48,7 +49,7 @@ class FormRemoteDataSource {
       ],
     };
     final response = await _postJson(
-      '/form-three/health-screening/habit/v1/_create',
+      '/three-forms/health-screening/habit/v1/_create',
       body,
     );
     final items = (response['HabitScreeningApplications'] as List?) ?? const [];
@@ -82,7 +83,7 @@ class FormRemoteDataSource {
       ],
     };
     final response = await _postJson(
-      '/forms-one/health-screening/reproductive/v1/_create',
+      '/three-forms/health-screening/reproductive/v1/_create',
       body,
     );
     final items =
@@ -111,7 +112,7 @@ class FormRemoteDataSource {
       ],
     };
     final response = await _postJson(
-      '/form-two/health-screening/phq9/v1/_create',
+      '/three-forms/health-screening/phq9/v1/_create',
       body,
     );
     final items = (response['Phq9Applications'] as List?) ?? const [];

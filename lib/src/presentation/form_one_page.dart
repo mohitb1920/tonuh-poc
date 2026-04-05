@@ -1,7 +1,6 @@
 import 'dart:io';
-import 'dart:math';
-
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
@@ -9,7 +8,10 @@ import 'package:reactive_forms/reactive_forms.dart';
 import 'package:tanuh_poc/src/bloc/form_bloc.dart';
 import 'package:tanuh_poc/src/bloc/form_event.dart';
 import 'package:tanuh_poc/src/data/models/form_entry.dart';
+import 'package:tanuh_poc/src/services/form_one_combined_risk.dart';
 import 'package:tanuh_poc/src/widgets/digit_components.dart';
+
+enum _MultiImageSource { gallery, files }
 
 class FormOnePage extends StatefulWidget {
   const FormOnePage({super.key});
@@ -68,8 +70,10 @@ class _FormOnePageState extends State<FormOnePage> {
       _genderKey: FormControl<Gender>(validators: [Validators.required]),
       _stateKey: FormControl<String>(validators: [Validators.required]),
       _districtKey: FormControl<String>(validators: [Validators.required]),
-      _cigaretteKey: FormControl<HabitStatus>(validators: [Validators.required]),
-      _smokelessKey: FormControl<HabitStatus>(validators: [Validators.required]),
+      _cigaretteKey:
+          FormControl<HabitStatus>(validators: [Validators.required]),
+      _smokelessKey:
+          FormControl<HabitStatus>(validators: [Validators.required]),
       _arecaKey: FormControl<HabitStatus>(validators: [Validators.required]),
       _alcoholKey: FormControl<HabitStatus>(validators: [Validators.required]),
       _alcoholFrequencyKey: FormControl<String>(),
@@ -80,14 +84,80 @@ class _FormOnePageState extends State<FormOnePage> {
     if (_imagePaths.length >= 8) {
       return;
     }
-    final picker = ImagePicker();
-    final files = await picker.pickMultiImage();
-    if (files.isEmpty) {
+    if (!mounted) {
+      return;
+    }
+
+    final source = await showModalBottomSheet<_MultiImageSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Text(
+                'Select multiple images',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Gallery'),
+              subtitle: const Text('Choose several photos at once'),
+              onTap: () => Navigator.pop(ctx, _MultiImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.folder_open_outlined),
+              title: const Text('Files'),
+              subtitle: const Text('Browse and pick multiple image files'),
+              onTap: () => Navigator.pop(ctx, _MultiImageSource.files),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) {
+      return;
+    }
+
+    final remaining = 8 - _imagePaths.length;
+    final List<String> newPaths = [];
+
+    switch (source) {
+      case _MultiImageSource.gallery:
+        final files = await ImagePicker().pickMultiImage();
+        newPaths.addAll(files.map((f) => f.path));
+        break;
+      case _MultiImageSource.files:
+        final result = await FilePicker.platform.pickFiles(
+          type: FileType.image,
+          allowMultiple: true,
+          withData: false,
+        );
+        if (result != null) {
+          for (final f in result.files) {
+            final p = f.path;
+            if (p != null && p.isNotEmpty) {
+              newPaths.add(p);
+            }
+          }
+        }
+        break;
+    }
+
+    if (newPaths.isEmpty || !mounted) {
       return;
     }
     setState(() {
-      final remaining = 8 - _imagePaths.length;
-      _imagePaths.addAll(files.take(remaining).map((f) => f.path));
+      for (final p in newPaths.take(remaining)) {
+        if (!_imagePaths.contains(p)) {
+          _imagePaths.add(p);
+        }
+      }
     });
   }
 
@@ -97,29 +167,52 @@ class _FormOnePageState extends State<FormOnePage> {
     });
   }
 
-  bool _hasNoHabitHistory(FormGroup formGroup) {
-    final cigarette = formGroup.control(_cigaretteKey).value as HabitStatus? ??
-        HabitStatus.never;
-    final smokeless = formGroup.control(_smokelessKey).value as HabitStatus? ??
-        HabitStatus.never;
-    final areca =
-        formGroup.control(_arecaKey).value as HabitStatus? ?? HabitStatus.never;
+  /// Alcohol days/week for risk branching: [never] or missing frequency → 0.
+  int _effectiveAlcoholFrequency(FormGroup formGroup) {
     final alcohol = formGroup.control(_alcoholKey).value as HabitStatus? ??
         HabitStatus.never;
-    return cigarette == HabitStatus.never &&
-        smokeless == HabitStatus.never &&
-        areca == HabitStatus.never &&
-        alcohol == HabitStatus.never;
+    if (alcohol == HabitStatus.never) {
+      return 0;
+    }
+    final parsed = int.tryParse(
+      '${formGroup.control(_alcoholFrequencyKey).value ?? ''}',
+    );
+    return (parsed ?? 0).clamp(0, 7);
   }
 
-  Future<(int, String, String)> _evaluateRisk(FormGroup formGroup) async {
-    if (_hasNoHabitHistory(formGroup)) {
-      return (5, 'Low', 'Low Risk. No habit history revealed.');
-    }
+  FormOneRiskInputs _riskInputsFromForm(FormGroup formGroup, int age) {
+    return FormOneRiskInputs(
+      age: age,
+      gender: formGroup.control(_genderKey).value as Gender? ?? Gender.other,
+      cigaretteBidi: formGroup.control(_cigaretteKey).value as HabitStatus? ??
+          HabitStatus.never,
+      smokelessTobacco:
+          formGroup.control(_smokelessKey).value as HabitStatus? ??
+              HabitStatus.never,
+      arecaNut:
+          formGroup.control(_arecaKey).value as HabitStatus? ?? HabitStatus.never,
+      alcohol:
+          formGroup.control(_alcoholKey).value as HabitStatus? ?? HabitStatus.never,
+      alcoholFrequencyDays: _effectiveAlcoholFrequency(formGroup),
+    );
+  }
 
-    final randomScore = 30 + Random().nextInt(66);
-    final riskLevel = randomScore >= 60 ? 'High' : 'Low';
-    return (randomScore, riskLevel, 'AI model returned a risk score.');
+  Future<(int, String, String)> _evaluateRisk(
+    FormGroup formGroup,
+    List<String> imagePaths,
+    int age,
+  ) async {
+    if (_effectiveAlcoholFrequency(formGroup) == 0) {
+      return (
+        5,
+        'Low',
+        'Low risk. No habit history revealed.',
+      );
+    }
+    return evaluateFormOneCombinedRisk(
+      form: _riskInputsFromForm(formGroup, age),
+      imagePaths: imagePaths,
+    );
   }
 
   Future<void> _submit(FormGroup formGroup) async {
@@ -164,7 +257,7 @@ class _FormOnePageState extends State<FormOnePage> {
     if ((formGroup.control(_alcoholKey).value as HabitStatus?) !=
             HabitStatus.never &&
         (alcoholFrequency == null ||
-            alcoholFrequency < 1 ||
+            alcoholFrequency < 0 ||
             alcoholFrequency > 7)) {
       if (!mounted) {
         return;
@@ -172,23 +265,77 @@ class _FormOnePageState extends State<FormOnePage> {
       await DigitFeedback.showInfoDialog(
         context,
         title: 'Invalid alcohol frequency',
-        message: 'Enter alcohol frequency between 1 and 7 days per week.',
+        message: 'Enter alcohol frequency between 0 and 7 days per week.',
       );
       return;
     }
 
-    final (riskScore, riskLevel, message) = await _evaluateRisk(formGroup);
+    final runImageModel = _effectiveAlcoholFrequency(formGroup) > 0;
+    var loadingShown = false;
+    if (runImageModel && mounted) {
+      loadingShown = true;
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => PopScope(
+          canPop: false,
+          child: Center(
+            child: Card(
+              margin: const EdgeInsets.all(32),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Scoring questionnaire and on-device MobileViT v2…',
+                      style: Theme.of(ctx).textTheme.bodyMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    late final (int, String, String) riskTuple;
+    try {
+      riskTuple = await _evaluateRisk(
+        formGroup,
+        List<String>.from(_imagePaths),
+        age,
+      );
+    } finally {
+      if (loadingShown && mounted) {
+        final nav = Navigator.of(context);
+        if (nav.canPop()) {
+          nav.pop();
+        }
+      }
+    }
+
+    final (riskScore, riskLevel, _) = riskTuple;
 
     if (!mounted) {
       return;
     }
-    await DigitFeedback.showInfoDialog(
-      context,
-      title: 'Risk Evaluation',
-      message: '$message\n\nRisk Score: $riskScore\nRisk Level: $riskLevel',
-      actionLabel: 'Continue',
+    // Material dialog keeps the form route mounted and uses a light dim (no blur) so
+    // field values stay readable behind the popup.
+    await _showRiskEvaluationDialog(
+      riskScore: riskScore,
+      riskLevel: riskLevel,
     );
 
+    if (!mounted) {
+      return;
+    }
+
+    final entryCountBefore = formBloc.state.entries.length;
     formBloc.add(
       AddFormEntryRequested(
         name: (formGroup.control(_nameKey).value as String).trim(),
@@ -212,9 +359,42 @@ class _FormOnePageState extends State<FormOnePage> {
         riskLevel: riskLevel,
       ),
     );
-    if (mounted) {
-      Navigator.of(context).pop();
+
+    await formBloc.stream.firstWhere(
+      (s) => s.entries.length > entryCountBefore,
+    );
+
+    if (!mounted) {
+      return;
     }
+    Navigator.of(context).pop();
+  }
+
+  /// Risk-only dialog: dimmed barrier without backdrop blur so the form stays visible.
+  Future<void> _showRiskEvaluationDialog({
+    required int riskScore,
+    required String riskLevel,
+  }) {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withOpacity(0.4),
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Risk Evaluation'),
+          content: Text(
+            'Risk score: $riskScore\nRisk level: $riskLevel',
+            style: Theme.of(dialogContext).textTheme.bodyLarge,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Continue'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -266,8 +446,10 @@ class _FormOnePageState extends State<FormOnePage> {
                   items: _stateDistrictMap.keys.toList(),
                   itemToCode: (v) => v,
                   itemToName: (v) => v,
-                  onChanged: (control) {
-                    final selectedState = control;
+                  onChanged: (selectedState) {
+                    if (selectedState == null) {
+                      return;
+                    }
                     final districts = _stateDistrictMap[selectedState]!;
                     formGroup.control(_districtKey).value = districts.first;
                   },
@@ -276,18 +458,25 @@ class _FormOnePageState extends State<FormOnePage> {
                   },
                 ),
                 const SizedBox(height: 12),
-                DigitReactiveDropdownField<String>(
-                  formControlName: _districtKey,
-                  labelText: 'District',
-                  items: (_stateDistrictMap[
-                              formGroup.control(_stateKey).value as String?] ??
-                          const <String>[])
-                      .cast<String>()
-                      .toList(),
-                  itemToCode: (v) => v,
-                  itemToName: (v) => v,
-                  validationMessages: {
-                    ValidationMessage.required: (_) => 'Select district',
+                // Rebuild when state changes: ReactiveForm only listens to status, not values.
+                ReactiveValueListenableBuilder<String>(
+                  formControlName: _stateKey,
+                  builder: (context, stateControl, _) {
+                    final selectedState = stateControl.value;
+                    final districts =
+                        (_stateDistrictMap[selectedState] ?? const <String>[])
+                            .cast<String>()
+                            .toList();
+                    return DigitReactiveDropdownField<String>(
+                      formControlName: _districtKey,
+                      labelText: 'District',
+                      items: districts,
+                      itemToCode: (v) => v,
+                      itemToName: (v) => v,
+                      validationMessages: {
+                        ValidationMessage.required: (_) => 'Select district',
+                      },
+                    );
                   },
                 ),
                 const SizedBox(height: 20),
@@ -316,16 +505,16 @@ class _FormOnePageState extends State<FormOnePage> {
                   controlName: _alcoholKey,
                 ),
                 const SizedBox(height: 12),
-                DigitReactiveTextField(
+                const DigitReactiveTextField(
                   formControlName: _alcoholFrequencyKey,
                   labelText: 'Alcohol Frequency (days/week)',
                   keyboardType: TextInputType.number,
                 ),
                 const SizedBox(height: 16),
                 DigitElevatedButton(
-                  label: 'Select image (${_imagePaths.length}/8)',
+                  label: 'Select multiple images (${_imagePaths.length}/8)',
                   onPressed: _pickImages,
-                  prefixIcon: Icons.image_outlined,
+                  prefixIcon: Icons.add_photo_alternate_outlined,
                   type: DigitButtonType.secondary,
                 ),
                 const SizedBox(height: 12),
