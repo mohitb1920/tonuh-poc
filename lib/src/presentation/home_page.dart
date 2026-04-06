@@ -102,23 +102,23 @@ class HomePage extends StatelessWidget {
                             ),
                           ],
                         ),
-                        MatrixListComponent(
-                          icon: Icons.storage_outlined,
-                          heading: 'Health DB',
-                          actions: [
-                            ActionItem(
-                              label: 'Open',
-                              icon: Icons.arrow_forward,
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const DbPage(),
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
+                        // MatrixListComponent(
+                        //   icon: Icons.storage_outlined,
+                        //   heading: 'Health DB',
+                        //   actions: [
+                        //     ActionItem(
+                        //       label: 'Open',
+                        //       icon: Icons.arrow_forward,
+                        //       onPressed: () {
+                        //         Navigator.of(context).push(
+                        //           MaterialPageRoute<void>(
+                        //             builder: (_) => const DbPage(),
+                        //           ),
+                        //         );
+                        //       },
+                        //     ),
+                        //   ],
+                        // ),
                       ],
                     ),
                   ),
@@ -151,7 +151,9 @@ class HomePage extends StatelessWidget {
                     prefixIcon: state.isSyncing ? null : Icons.sync,
                   ),
                   const SizedBox(height: 12),
-                  DigitText('Saved records: ${state.entries.length}'),
+                  DigitText(
+                    'Saved records: ${state.totalRecordCount}',
+                  ),
                 ],
               ),
             );

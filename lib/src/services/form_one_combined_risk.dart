@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:tanuh_poc/src/data/models/form_entry.dart';
+import 'package:tanuh_poc/src/data/models/form_enums.dart';
 import 'package:tanuh_poc/src/services/mobilevit_risk_service.dart';
 
 /// Weights for merging questionnaire risk with on-device MobileViT v2 (TFLite) image risk.

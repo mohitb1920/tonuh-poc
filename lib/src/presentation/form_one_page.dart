@@ -7,7 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:tanuh_poc/src/bloc/form_bloc.dart';
 import 'package:tanuh_poc/src/bloc/form_event.dart';
-import 'package:tanuh_poc/src/data/models/form_entry.dart';
+import 'package:tanuh_poc/src/data/models/form_enums.dart';
 import 'package:tanuh_poc/src/services/form_one_combined_risk.dart';
 import 'package:tanuh_poc/src/widgets/digit_components.dart';
 
@@ -189,10 +189,10 @@ class _FormOnePageState extends State<FormOnePage> {
       smokelessTobacco:
           formGroup.control(_smokelessKey).value as HabitStatus? ??
               HabitStatus.never,
-      arecaNut:
-          formGroup.control(_arecaKey).value as HabitStatus? ?? HabitStatus.never,
-      alcohol:
-          formGroup.control(_alcoholKey).value as HabitStatus? ?? HabitStatus.never,
+      arecaNut: formGroup.control(_arecaKey).value as HabitStatus? ??
+          HabitStatus.never,
+      alcohol: formGroup.control(_alcoholKey).value as HabitStatus? ??
+          HabitStatus.never,
       alcoholFrequencyDays: _effectiveAlcoholFrequency(formGroup),
     );
   }
@@ -204,8 +204,8 @@ class _FormOnePageState extends State<FormOnePage> {
   ) async {
     if (_effectiveAlcoholFrequency(formGroup) == 0) {
       return (
-        5,
-        'Low',
+        0,
+        'Low risk. No habit history revealed.',
         'Low risk. No habit history revealed.',
       );
     }
@@ -335,7 +335,7 @@ class _FormOnePageState extends State<FormOnePage> {
       return;
     }
 
-    final entryCountBefore = formBloc.state.entries.length;
+    final entryCountBefore = formBloc.state.totalRecordCount;
     formBloc.add(
       AddFormEntryRequested(
         name: (formGroup.control(_nameKey).value as String).trim(),
@@ -361,7 +361,7 @@ class _FormOnePageState extends State<FormOnePage> {
     );
 
     await formBloc.stream.firstWhere(
-      (s) => s.entries.length > entryCountBefore,
+      (s) => s.totalRecordCount > entryCountBefore,
     );
 
     if (!mounted) {

@@ -509,10 +509,12 @@ class DigitFeedback {
   }
 
   static void showSnack(BuildContext context, String message) {
-    digit.Toast.showToast(
-      context,
-      message: message,
-      type: digit.ToastType.info,
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      ),
     );
   }
 }

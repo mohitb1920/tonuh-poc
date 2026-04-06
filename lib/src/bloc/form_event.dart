@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:tanuh_poc/src/data/models/form_entry.dart';
+import 'package:tanuh_poc/src/data/models/form_enums.dart';
 
 sealed class FormEvent extends Equatable {
   const FormEvent();

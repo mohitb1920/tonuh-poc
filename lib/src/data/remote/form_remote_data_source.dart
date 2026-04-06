@@ -2,7 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:tanuh_poc/src/config/app_config.dart';
-import 'package:tanuh_poc/src/data/models/form_entry.dart';
+import 'package:tanuh_poc/src/data/models/form_enums.dart';
+import 'package:tanuh_poc/src/data/models/habit_screening_entry.dart';
+import 'package:tanuh_poc/src/data/models/phq9_entry.dart';
+import 'package:tanuh_poc/src/data/models/reproductive_risk_entry.dart';
 
 class FormRemoteDataSource {
   FormRemoteDataSource({
@@ -13,48 +16,40 @@ class FormRemoteDataSource {
   final String baseUrl;
   final HttpClient _httpClient;
 
-  Future<FormEntry> createFormEntry(FormEntry entry) async {
-    switch (entry.formType) {
-      case 'form1':
-        return _createHabitEntry(entry);
-      case 'form2':
-        return _createReproductiveEntry(entry);
-      case 'form3':
-        return _createPhq9Entry(entry);
-      default:
-        throw UnsupportedError('Unsupported form type: ${entry.formType}');
-    }
-  }
-
-  Future<FormEntry> _createHabitEntry(FormEntry entry) async {
+  Future<HabitScreeningEntry> createHabitEntry(HabitScreeningEntry entry) async {
     final body = {
-      'RequestInfo': _requestInfo(),
+      'RequestInfo': AppConfig.habitRequestInfo,
       'HabitScreeningApplications': [
         {
-          'id': _stringId(entry.id),
-          'tenantId': _tenantId(entry),
-          'applicationNumber': _applicationNumber(entry),
+          'id': 'HS-APP-001',
+          'tenantId': 'ap.health',
+          'applicationNumber': 'APP-2026-0001',
           'name': entry.name,
           'age': entry.age,
-          'gender': entry.gender.name,
+          'gender': _genderApi(entry.gender),
           'state': entry.state,
           'district': entry.district,
           'habitHistory': _habitHistory(entry),
-          'alcoholFrequency': entry.alcoholFrequency?.toString() ?? '0',
+          'alcoholFrequency': _alcoholFrequencyLabel(entry),
           'photoFileIds': entry.imagePaths,
           'riskLevel': entry.riskLevel ?? 'Low',
           'riskScore': entry.riskScore ?? 0,
-          'auditDetails': _auditDetails(entry),
+          'auditDetails': {
+            'createdBy': 'pavan.k',
+            'lastModifiedBy': 'pavan.k',
+            'createdTime': 1712150400000,
+            'lastModifiedTime': 1712150400000,
+          },
         },
       ],
     };
     final response = await _postJson(
-      '/three-forms/health-screening/habit/v1/_create',
+      '/health-screening-service/habit/v1/_create',
       body,
     );
     final items = (response['HabitScreeningApplications'] as List?) ?? const [];
     if (items.isEmpty) {
-      return entry.copyWith(synced: true);
+      return entry;
     }
     return _mapHabitResponse(
       items.first as Map<String, dynamic>,
@@ -62,34 +57,41 @@ class FormRemoteDataSource {
     );
   }
 
-  Future<FormEntry> _createReproductiveEntry(FormEntry entry) async {
+  Future<ReproductiveRiskEntry> createReproductiveEntry(
+    ReproductiveRiskEntry entry,
+  ) async {
     final body = {
-      'RequestInfo': _requestInfo(),
+      'RequestInfo': AppConfig.reproductiveRequestInfo,
       'ReproductiveRiskApplications': [
         {
-          'id': _stringId(entry.id),
-          'tenantId': _tenantId(entry),
-          'applicationNumber': _applicationNumber(entry),
+          'id': 'rr-001',
+          'tenantId': 'ap.health',
+          'applicationNumber': 'RR-2026-0001',
           'age': entry.age,
-          'ageAtFirstPeriod': entry.ageAtFirstPeriod ?? 0,
-          'irregularPeriods': entry.irregularPeriods ?? false,
+          'ageAtFirstPeriod': entry.ageAtFirstPeriod,
+          'irregularPeriods': entry.irregularPeriods,
           'ageAtFirstChildbirth': entry.ageAtFirstChildbirth ?? 0,
-          'breastfeedingHistory': entry.breastfeedingHistory ?? '',
-          'familyHistory': (entry.familyHistory ?? false).toString(),
-          'ethnicity': entry.ethnicity ?? '',
-          'riskScore': entry.riskScore ?? 0,
-          'auditDetails': _auditDetails(entry),
+          'breastfeedingHistory': entry.breastfeedingHistory,
+          'familyHistory': _familyHistoryApiText(entry),
+          'ethnicity': entry.ethnicity,
+          'riskScore': entry.riskScore,
+          'auditDetails': {
+            'createdBy': 'pavan.kumar',
+            'lastModifiedBy': 'pavan.kumar',
+            'createdTime': 1712234567890,
+            'lastModifiedTime': 1712234567890,
+          },
         },
       ],
     };
     final response = await _postJson(
-      '/three-forms/health-screening/reproductive/v1/_create',
+      '/health-screening-service/reproductive/v1/_create',
       body,
     );
     final items =
         (response['ReproductiveRiskApplications'] as List?) ?? const [];
     if (items.isEmpty) {
-      return entry.copyWith(synced: true);
+      return entry;
     }
     return _mapReproductiveResponse(
       items.first as Map<String, dynamic>,
@@ -97,27 +99,32 @@ class FormRemoteDataSource {
     );
   }
 
-  Future<FormEntry> _createPhq9Entry(FormEntry entry) async {
+  Future<Phq9Entry> createPhq9Entry(Phq9Entry entry) async {
     final body = {
-      'RequestInfo': _requestInfo(),
+      'RequestInfo': AppConfig.phq9RequestInfo,
       'Phq9Applications': [
         {
-          'id': _stringId(entry.id),
-          'tenantId': _tenantId(entry),
-          'applicationNumber': _applicationNumber(entry),
-          'scores': entry.phq9Answers,
-          'totalScore': entry.phq9TotalScore ?? 0,
-          'auditDetails': _auditDetails(entry),
+          'id': 'phq9-001',
+          'tenantId': 'ap.health',
+          'applicationNumber': 'PHQ9-2026-0001',
+          'scores': entry.scores,
+          'totalScore': entry.totalScore,
+          'auditDetails': {
+            'createdBy': 'pavan123',
+            'lastModifiedBy': 'pavan123',
+            'createdTime': 1712158200000,
+            'lastModifiedTime': 1712158300000,
+          },
         },
       ],
     };
     final response = await _postJson(
-      '/three-forms/health-screening/phq9/v1/_create',
+      '/health-screening-service/phq9/v1/_create',
       body,
     );
     final items = (response['Phq9Applications'] as List?) ?? const [];
     if (items.isEmpty) {
-      return entry.copyWith(synced: true);
+      return entry;
     }
     return _mapPhq9Response(
       items.first as Map<String, dynamic>,
@@ -132,10 +139,11 @@ class FormRemoteDataSource {
     final uri = Uri.parse('$baseUrl$path');
     final request = await _httpClient.postUrl(uri);
     request.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
+    request.headers.set(HttpHeaders.acceptHeader, '*/*');
     request.add(utf8.encode(jsonEncode(body)));
     final response = await request.close();
     final responseText = await response.transform(utf8.decoder).join();
-    if (response.statusCode < 200 || response.statusCode >= 300) {
+    if (response.statusCode != 200) {
       throw HttpException(
         'API request failed for $path (${response.statusCode}): $responseText',
       );
@@ -150,54 +158,61 @@ class FormRemoteDataSource {
     return parsed;
   }
 
-  Map<String, dynamic> _requestInfo() {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    return {
-      'apiId': 'tanuh-flutter',
-      'ver': '1.0',
-      'ts': now,
-      'msgId': 'msg-$now',
-      'correlationId': 'corr-$now',
-    };
-  }
-
-  Map<String, dynamic> _auditDetails(FormEntry entry) {
-    final ts = entry.createdAt.millisecondsSinceEpoch;
-    return {
-      'createdBy': 'mobile-user',
-      'lastModifiedBy': 'mobile-user',
-      'createdTime': ts,
-      'lastModifiedTime': ts,
-    };
-  }
-
-  List<String> _habitHistory(FormEntry entry) {
+  List<String> _habitHistory(HabitScreeningEntry entry) {
     final history = <String>[];
-    if (entry.cigaretteBidi != HabitStatus.never) history.add('cigaretteBidi');
-    if (entry.smokelessTobacco != HabitStatus.never) {
-      history.add('smokelessTobacco');
+    if (entry.cigaretteBidi != HabitStatus.never ||
+        entry.smokelessTobacco != HabitStatus.never) {
+      history.add('Smoking');
     }
-    if (entry.arecaNut != HabitStatus.never) history.add('arecaNut');
-    if (entry.alcohol != HabitStatus.never) history.add('alcohol');
+    if (entry.arecaNut != HabitStatus.never) {
+      history.add('Areca nut');
+    }
+    if (entry.alcohol != HabitStatus.never) {
+      history.add('Alcohol');
+    }
     return history;
   }
 
-  String _tenantId(FormEntry entry) {
-    final sanitizedState =
-        entry.state.toLowerCase().replaceAll(RegExp(r'\s+'), '-');
-    return 'in.$sanitizedState';
+  String _familyHistoryApiText(ReproductiveRiskEntry entry) {
+    if (entry.familyHistory) {
+      return 'Mother had breast cancer';
+    }
+    return 'No family history indicated';
   }
 
-  String _applicationNumber(FormEntry entry) {
-    return 'APP-${entry.formType.toUpperCase()}-${entry.createdAt.millisecondsSinceEpoch}';
+  String _genderApi(Gender g) {
+    switch (g) {
+      case Gender.male:
+        return 'Male';
+      case Gender.female:
+        return 'Female';
+      case Gender.other:
+        return 'Other';
+    }
   }
 
-  String _stringId(int? value) => value?.toString() ?? '';
+  String _alcoholFrequencyLabel(HabitScreeningEntry entry) {
+    if (entry.alcohol == HabitStatus.never) {
+      return 'None';
+    }
+    final d = entry.alcoholFrequency ?? 0;
+    if (d <= 0) {
+      return 'Occasionally';
+    }
+    if (d >= 7) {
+      return 'Daily';
+    }
+    return '$d days/week';
+  }
 
-  FormEntry _mapHabitResponse(
+  HabitScreeningEntry _mapHabitResponse(
     Map<String, dynamic> payload, {
-    required FormEntry fallback,
+    required HabitScreeningEntry fallback,
   }) {
+    final rid = _asString(payload['id']);
+    if (rid == null || rid.isEmpty) {
+      return fallback;
+    }
     return fallback.copyWith(
       name: _asString(payload['name']) ?? fallback.name,
       age: _asInt(payload['age']) ?? fallback.age,
@@ -208,14 +223,19 @@ class FormRemoteDataSource {
       imagePaths: ((payload['photoFileIds'] as List?) ?? fallback.imagePaths)
           .map((item) => item.toString())
           .toList(),
+      remoteId: rid,
       synced: true,
     );
   }
 
-  FormEntry _mapReproductiveResponse(
+  ReproductiveRiskEntry _mapReproductiveResponse(
     Map<String, dynamic> payload, {
-    required FormEntry fallback,
+    required ReproductiveRiskEntry fallback,
   }) {
+    final rid = _asString(payload['id']);
+    if (rid == null || rid.isEmpty) {
+      return fallback;
+    }
     return fallback.copyWith(
       age: _asInt(payload['age']) ?? fallback.age,
       ageAtFirstPeriod:
@@ -227,27 +247,48 @@ class FormRemoteDataSource {
       breastfeedingHistory: _asString(payload['breastfeedingHistory']) ??
           fallback.breastfeedingHistory,
       familyHistory:
-          _asBool(payload['familyHistory']) ?? fallback.familyHistory,
+          _familyHistoryFromPayload(payload['familyHistory']) ??
+              fallback.familyHistory,
       ethnicity: _asString(payload['ethnicity']) ?? fallback.ethnicity,
       riskScore: _asInt(payload['riskScore']) ?? fallback.riskScore,
+      riskLevel: _asString(payload['riskLevel']) ?? fallback.riskLevel,
+      remoteId: rid,
       synced: true,
     );
   }
 
-  FormEntry _mapPhq9Response(
+  bool? _familyHistoryFromPayload(dynamic value) {
+    if (value is bool) return value;
+    if (value is String) {
+      final l = value.toLowerCase();
+      if (l.contains('mother') || l.contains('breast')) return true;
+      if (l.contains('no family') || l.contains('none')) return false;
+    }
+    return null;
+  }
+
+  Phq9Entry _mapPhq9Response(
     Map<String, dynamic> payload, {
-    required FormEntry fallback,
+    required Phq9Entry fallback,
   }) {
+    final rid = _asString(payload['id']);
+    if (rid == null || rid.isEmpty) {
+      return fallback;
+    }
     return fallback.copyWith(
-      phq9Answers: _asIntList(payload['scores']) ?? fallback.phq9Answers,
-      phq9TotalScore: _asInt(payload['totalScore']) ?? fallback.phq9TotalScore,
+      scores: _asIntList(payload['scores']) ?? fallback.scores,
+      totalScore: _asInt(payload['totalScore']) ?? fallback.totalScore,
+      severity: _asString(payload['severity']) ?? fallback.severity,
+      remoteId: rid,
       synced: true,
     );
   }
 
   int? _asInt(dynamic value) {
+    if (value == null) return null;
     if (value is int) return value;
-    if (value is num) return value.toInt();
+    if (value is double) return value.round();
+    if (value is num) return value.round();
     if (value is String) return int.tryParse(value);
     return null;
   }

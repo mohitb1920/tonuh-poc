@@ -1,7 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tanuh_poc/src/bloc/form_event.dart';
 import 'package:tanuh_poc/src/bloc/form_state.dart';
-import 'package:tanuh_poc/src/data/models/form_entry.dart';
+import 'package:tanuh_poc/src/data/models/habit_screening_entry.dart';
+import 'package:tanuh_poc/src/data/models/phq9_entry.dart';
+import 'package:tanuh_poc/src/data/models/reproductive_risk_entry.dart';
 import 'package:tanuh_poc/src/data/repository/form_repository.dart';
 
 class FormBloc extends Bloc<FormEvent, FormState> {
@@ -20,16 +22,23 @@ class FormBloc extends Bloc<FormEvent, FormState> {
     Emitter<FormState> emit,
   ) async {
     emit(state.copyWith(isLoading: true, message: null));
-    final entries = await _repository.fetchEntries();
-    emit(state.copyWith(entries: entries, isLoading: false, message: null));
+    final catalog = await _repository.fetchAllEntries();
+    emit(
+      state.copyWith(
+        habitEntries: catalog.habitEntries,
+        reproductiveEntries: catalog.reproductiveEntries,
+        phq9Entries: catalog.phq9Entries,
+        isLoading: false,
+        message: null,
+      ),
+    );
   }
 
   Future<void> _onAddFormEntry(
     AddFormEntryRequested event,
     Emitter<FormState> emit,
   ) async {
-    final entry = FormEntry(
-      formType: 'form1',
+    final entry = HabitScreeningEntry(
       name: event.name,
       age: event.age,
       gender: event.gender,
@@ -46,14 +55,14 @@ class FormBloc extends Bloc<FormEvent, FormState> {
       createdAt: DateTime.now(),
       synced: false,
     );
-    final savedEntry = await _repository.saveFormEntry(entry);
-    final entries = await _repository.fetchEntries();
+    await _repository.saveHabit(entry);
+    final catalog = await _repository.fetchAllEntries();
     emit(
       state.copyWith(
-        entries: entries,
-        message: savedEntry.synced
-            ? 'Form saved to backend.'
-            : 'Form saved locally.',
+        habitEntries: catalog.habitEntries,
+        reproductiveEntries: catalog.reproductiveEntries,
+        phq9Entries: catalog.phq9Entries,
+        message: 'Form saved locally.',
       ),
     );
   }
@@ -62,37 +71,27 @@ class FormBloc extends Bloc<FormEvent, FormState> {
     AddFormTwoEntryRequested event,
     Emitter<FormState> emit,
   ) async {
-    final entry = FormEntry(
-      formType: 'form2',
-      name: 'Form-2 Record',
+    final entry = ReproductiveRiskEntry(
       age: event.age,
-      gender: Gender.other,
-      state: 'Karnataka',
-      district: 'Bengaluru Urban',
-      cigaretteBidi: HabitStatus.never,
-      smokelessTobacco: HabitStatus.never,
-      arecaNut: HabitStatus.never,
-      alcohol: HabitStatus.never,
-      imagePaths: const [],
-      riskScore: event.riskScore,
-      riskLevel: event.riskLevel,
       ageAtFirstPeriod: event.ageAtFirstPeriod,
       irregularPeriods: event.irregularPeriods,
       ageAtFirstChildbirth: event.ageAtFirstChildbirth,
       breastfeedingHistory: event.breastfeedingHistory,
       familyHistory: event.familyHistory,
       ethnicity: event.ethnicity,
+      riskScore: event.riskScore,
+      riskLevel: event.riskLevel,
       createdAt: DateTime.now(),
       synced: false,
     );
-    final savedEntry = await _repository.saveFormEntry(entry);
-    final entries = await _repository.fetchEntries();
+    await _repository.saveReproductive(entry);
+    final catalog = await _repository.fetchAllEntries();
     emit(
       state.copyWith(
-        entries: entries,
-        message: savedEntry.synced
-            ? 'Form-2 saved to backend.'
-            : 'Form-2 saved locally.',
+        habitEntries: catalog.habitEntries,
+        reproductiveEntries: catalog.reproductiveEntries,
+        phq9Entries: catalog.phq9Entries,
+        message: 'Form-2 saved locally.',
       ),
     );
   }
@@ -102,15 +101,27 @@ class FormBloc extends Bloc<FormEvent, FormState> {
     Emitter<FormState> emit,
   ) async {
     emit(state.copyWith(isSyncing: true, message: null));
-    final syncedCount = await _repository.syncPendingEntries();
-    final entries = await _repository.fetchEntries();
+    final result = await _repository.syncPendingEntries();
+    final catalog = await _repository.fetchAllEntries();
+    final String syncMessage;
+    if (result.attempted == 0) {
+      syncMessage = 'No pending records to sync.';
+    } else if (result.allSucceeded) {
+      syncMessage = 'All records synced successfully.';
+    } else if (result.succeeded == 0) {
+      syncMessage =
+          'Sync failed. Could not upload ${result.failed} record(s).';
+    } else {
+      syncMessage =
+          'Synced ${result.succeeded} of ${result.attempted} record(s). ${result.failed} failed.';
+    }
     emit(
       state.copyWith(
-        entries: entries,
+        habitEntries: catalog.habitEntries,
+        reproductiveEntries: catalog.reproductiveEntries,
+        phq9Entries: catalog.phq9Entries,
         isSyncing: false,
-        message: syncedCount == 0
-            ? 'No pending records to sync.'
-            : 'Synced $syncedCount record(s).',
+        message: syncMessage,
       ),
     );
   }
@@ -119,34 +130,21 @@ class FormBloc extends Bloc<FormEvent, FormState> {
     AddFormThreeEntryRequested event,
     Emitter<FormState> emit,
   ) async {
-    final entry = FormEntry(
-      formType: 'form3',
-      name: 'Form-3 PHQ-9',
-      age: 0,
-      gender: Gender.other,
-      state: 'Karnataka',
-      district: 'Bengaluru Urban',
-      cigaretteBidi: HabitStatus.never,
-      smokelessTobacco: HabitStatus.never,
-      arecaNut: HabitStatus.never,
-      alcohol: HabitStatus.never,
-      imagePaths: const [],
-      phq9Answers: event.answers,
-      phq9TotalScore: event.totalScore,
-      phq9Severity: event.severity,
-      riskScore: event.totalScore,
-      riskLevel: event.severity,
+    final entry = Phq9Entry(
+      scores: event.answers,
+      totalScore: event.totalScore,
+      severity: event.severity,
       createdAt: DateTime.now(),
       synced: false,
     );
-    final savedEntry = await _repository.saveFormEntry(entry);
-    final entries = await _repository.fetchEntries();
+    await _repository.savePhq9(entry);
+    final catalog = await _repository.fetchAllEntries();
     emit(
       state.copyWith(
-        entries: entries,
-        message: savedEntry.synced
-            ? 'Form-3 saved to backend.'
-            : 'Form-3 saved locally.',
+        habitEntries: catalog.habitEntries,
+        reproductiveEntries: catalog.reproductiveEntries,
+        phq9Entries: catalog.phq9Entries,
+        message: 'Form-3 saved locally.',
       ),
     );
   }
