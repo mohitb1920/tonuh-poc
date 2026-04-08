@@ -91,7 +91,7 @@ class _FormThreePageState extends State<FormThreePage> {
   @override
   Widget build(BuildContext context) {
     return DigitPageScaffold(
-      title: 'Health Form-3 (PHQ-9)',
+      title: 'PHQ-9 Form',
       body: ReactiveFormBuilder(
         form: _buildForm,
         builder: (context, formGroup, _) {

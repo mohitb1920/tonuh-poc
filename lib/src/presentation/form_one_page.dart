@@ -400,7 +400,7 @@ class _FormOnePageState extends State<FormOnePage> {
   @override
   Widget build(BuildContext context) {
     return DigitPageScaffold(
-      title: 'Health Form-1',
+      title: 'Habit Form',
       body: ReactiveFormBuilder(
         form: _buildForm,
         builder: (context, formGroup, _) {
